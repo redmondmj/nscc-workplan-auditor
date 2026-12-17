@@ -11,7 +11,17 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 
 from .config import load_rules_config
-from .parsers.docx_parser import W_HIGHLIGHT, W_P, W_R, W_RPR, W_T, W_VAL, _xml_paragraph_text
+from .parsers.docx_parser import (
+    W_HIGHLIGHT,
+    W_P,
+    W_R,
+    W_RPR,
+    W_T,
+    W_VAL,
+    _extract_body_paragraphs,
+    _xml_container_text,
+    _xml_paragraph_text,
+)
 
 TEMPLATE_VER_RE = re.compile(r"(?<!\d)(20\d{2}\.\d+)(?!\d)")
 
@@ -178,7 +188,15 @@ def patch_workplan_docx(
     doc = Document(io.BytesIO(content))
     changes: list[str] = []
 
-    full_lower = "\n".join(_xml_paragraph_text(p._p) for p in doc.paragraphs).lower()
+    # Use XML-aware extraction across body (<w:sdt> included) AND tables so we never duplicate existing blurbs/policies
+    body_text = "\n".join(_extract_body_paragraphs(doc))
+    table_text = "\n".join(
+        _xml_container_text(cell._tc)
+        for tbl in doc.tables
+        for row in tbl.rows
+        for cell in row.cells
+    )
+    full_lower = f"{body_text}\n{table_text}".lower()
 
     # 1. Footer fixes: template version -> 2026.3, Year/Semester -> active term, remove footer highlights
     footer_ver_fixed = False
