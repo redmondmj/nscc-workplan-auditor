@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import io
+import zipfile
 from pathlib import Path
 from typing import List
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
 from ..config import get_ai_settings, get_default_term, load_rules_config
-from ..parsers.bundle_loader import load_upload_bundle
+from ..fixer import patch_workplan_docx
+from ..parsers.bundle_loader import _is_ignored_zip_member, load_upload_bundle
 from ..rules.engine import audit_bundle
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -89,3 +92,77 @@ async def audit_upload(
     payload["skipped_files"] = bundle.skipped_files
     payload["parse_errors"] = bundle.parse_errors
     return payload
+
+
+@app.post("/api/fix")
+async def fix_upload(
+    files: List[UploadFile] = File(...),
+    term: str = Form(default=""),
+):
+    """Apply safe 2026.3 policy & footer patches and return patched .docx or .zip."""
+    if not files:
+        raise HTTPException(status_code=400, detail="Please upload at least one .docx or .zip file.")
+
+    term_key = term.strip() or get_default_term()
+    cfg = load_rules_config()
+    if term_key not in cfg.get("terms", {}):
+        raise HTTPException(status_code=400, detail=f"Unknown term '{term_key}'.")
+
+    raw_docx_items: list[tuple[str, bytes]] = []
+    passthrough_items: list[tuple[str, bytes]] = []
+
+    for f in files:
+        data = await f.read()
+        fname = f.filename or "upload.docx"
+        if fname.lower().endswith(".zip"):
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                for info in zf.infolist():
+                    if _is_ignored_zip_member(info.filename):
+                        continue
+                    base = Path(info.filename).name
+                    raw = zf.read(info.filename)
+                    if base.lower().endswith(".docx") and "outline" not in base.lower():
+                        raw_docx_items.append((base, raw))
+                    else:
+                        passthrough_items.append((base, raw))
+        elif fname.lower().endswith(".docx"):
+            raw_docx_items.append((Path(fname).name, data))
+
+    if not raw_docx_items:
+        raise HTTPException(status_code=400, detail="No .docx workplans found to patch.")
+
+    # Single .docx upload -> return patched .docx directly
+    if len(raw_docx_items) == 1 and not passthrough_items:
+        name, data = raw_docx_items[0]
+        patched, _ = patch_workplan_docx(data, term_key=term_key, cfg=cfg)
+        out_name = name.replace(".docx", "_FIXED.docx")
+        return StreamingResponse(
+            io.BytesIO(patched),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
+        )
+
+    # Multiple files / ZIP -> return patched ZIP with changelog
+    zbuf = io.BytesIO()
+    changelog_lines = [f"# NSCC Workplan Auto-Patch Summary ({term_key})\n"]
+    with zipfile.ZipFile(zbuf, "w", zipfile.ZIP_DEFLATED) as zout:
+        for name, data in raw_docx_items:
+            patched, changes = patch_workplan_docx(data, term_key=term_key, cfg=cfg)
+            zout.writestr(name, patched)
+            changelog_lines.append(f"## {name}")
+            if changes:
+                for c in changes:
+                    changelog_lines.append(f"- {c}")
+            else:
+                changelog_lines.append("- No boilerplate patches needed.")
+            changelog_lines.append("")
+        for name, data in passthrough_items:
+            zout.writestr(name, data)
+        zout.writestr("PATCH_CHANGELOG.md", "\n".join(changelog_lines))
+
+    zbuf.seek(0)
+    return StreamingResponse(
+        zbuf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="workplans_patched_{term_key}.zip"'},
+    )

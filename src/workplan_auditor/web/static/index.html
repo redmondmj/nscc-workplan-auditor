@@ -159,6 +159,7 @@
 
       <div class="actions">
         <button id="auditBtn" disabled>Run Audit</button>
+        <button id="fixBtn" class="secondary hidden">Download Patched 26/27 Files</button>
         <button id="clearBtn" class="secondary hidden">Clear</button>
         <button id="exportMdBtn" class="secondary hidden">Download Markdown Report</button>
         <button id="exportJsonBtn" class="secondary hidden">Download JSON</button>
@@ -187,6 +188,7 @@
     const fileInput = document.getElementById("fileInput");
     const fileList = document.getElementById("fileList");
     const auditBtn = document.getElementById("auditBtn");
+    const fixBtn = document.getElementById("fixBtn");
     const clearBtn = document.getElementById("clearBtn");
     const exportMdBtn = document.getElementById("exportMdBtn");
     const exportJsonBtn = document.getElementById("exportJsonBtn");
@@ -216,11 +218,13 @@
       if (selectedFiles.length === 0) {
         fileList.textContent = "";
         auditBtn.disabled = true;
+        fixBtn.classList.add("hidden");
         clearBtn.classList.add("hidden");
         return;
       }
       fileList.textContent = `Selected (${selectedFiles.length}): ` + selectedFiles.map(f => f.name).join(", ");
       auditBtn.disabled = false;
+      fixBtn.classList.remove("hidden");
       clearBtn.classList.remove("hidden");
     }
 
@@ -320,6 +324,36 @@
       } finally {
         auditBtn.disabled = false;
         auditBtn.textContent = "Run Audit";
+      }
+    });
+
+    fixBtn.addEventListener("click", async () => {
+      errorBox.classList.add("hidden");
+      fixBtn.disabled = true;
+      fixBtn.textContent = "Patching...";
+      try {
+        const fd = new FormData();
+        selectedFiles.forEach(f => fd.append("files", f));
+        fd.append("term", termSelect.value);
+        const res = await fetch("/api/fix", { method: "POST", body: fd });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Patch request failed");
+        }
+        const blob = await res.blob();
+        const disp = res.headers.get("Content-Disposition") || "";
+        const m = disp.match(/filename="([^"]+)"/);
+        const filename = m ? m[1] : `workplans_patched_${termSelect.value}.zip`;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        fixBtn.disabled = false;
+        fixBtn.textContent = "Download Patched 26/27 Files";
       }
     });
 

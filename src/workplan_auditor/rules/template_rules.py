@@ -141,29 +141,35 @@ def check_template_and_blurbs(wp: WorkplanData, cfg: dict[str, Any]) -> list[Fin
 
     # 4. Leftover yellow/green template highlights (per template instructions item 3a)
     if tpl_cfg.get("disallow_template_highlights", True) and wp.highlighted_snippets:
-        findings.append(
-            Finding(
-                rule_id="TPL-005",
-                category="template",
-                severity=Severity.WARNING,
-                title=f"Leftover template highlight formatting detected ({len(wp.highlighted_snippets)} snippet(s))",
-                detail="Highlighted text still present: " + "; ".join(f'"{s}"' for s in wp.highlighted_snippets[:4]),
-                location="Document Body / Footer",
-                suggestion="Remove yellow/green template highlights per NSCC Workplan template instructions (item 3a).",
+        # Only escalate to WARNING if highlights look like template boilerplate/footers;
+        # faculty often intentionally highlight holiday/exam dates in the schedule.
+        template_hl = [
+            s for s in wp.highlighted_snippets
+            if any(k in s.lower() for k in ("2026.", "2025.", "june", "artificial intelligence", "supports and services", "service catalog", "appeals policy"))
+        ]
+        if template_hl:
+            findings.append(
+                Finding(
+                    rule_id="TPL-005",
+                    category="template",
+                    severity=Severity.WARNING,
+                    title=f"Leftover template highlight formatting detected ({len(template_hl)} snippet(s))",
+                    detail="Highlighted template text still present: " + "; ".join(f'"{s}"' for s in template_hl[:4]),
+                    location="Document Body / Footer",
+                    suggestion="Remove yellow/green template highlights per NSCC Workplan template instructions (item 3a).",
+                )
             )
-        )
 
-    # 5. Leftover red template instruction text (per template instructions item 2)
+    # 5. Leftover red template instruction text (INFO only — faculty often use red for exam/holiday dates)
     if wp.red_text_snippets:
         findings.append(
             Finding(
                 rule_id="TPL-006",
                 category="template",
-                severity=Severity.WARNING,
+                severity=Severity.INFO,
                 title=f"Red-colored text detected ({len(wp.red_text_snippets)} snippet(s))",
-                detail="Red text found (check for leftover template instructions/fields): " + "; ".join(f'"{s}"' for s in wp.red_text_snippets[:4]),
+                detail="Verify these are intentional highlights (e.g. exam/holiday dates) and not leftover template reminders: " + "; ".join(f'"{s}"' for s in wp.red_text_snippets[:4]),
                 location="Document Body / Footer",
-                suggestion="Replace or remove red template reminders and set final text color to black.",
             )
         )
 

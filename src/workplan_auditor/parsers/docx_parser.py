@@ -114,10 +114,10 @@ YEAR_RE = re.compile(r"Year:\s*(\d{4})?", re.IGNORECASE)
 SEMESTER_RE = re.compile(r"Semester:\s*(Fall|Winter|Spring|Summer)?", re.IGNORECASE)
 
 # Evaluation line patterns:
-# e.g. "Assignments: (Approx 12 @ 6%)  70%" or "Labs (8 x 5%) ... 40%" or "Total  100%"
-PCT_AT_END_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%\s*$")
+# e.g. "Assignments: (Approx 12 @ 6%)  70%" or "Labs: 11 @ 5 pts ea. 55 pts" or "Total 100%"
+PCT_AT_END_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|pts\.?|points?)\s*$", re.IGNORECASE)
 SUBITEM_RE = re.compile(
-    r"(?:(approx\.?)\s*)?(\d+)\s*(?:@|x|×)\s*(\d+(?:\.\d+)?)\s*%",
+    r"(?:(approx\.?)\s*)?(\d+)\s*(?:@|x|×)\s*(\d+(?:\.\d+)?)\s*(?:%|pts\.?|points?)",
     re.IGNORECASE,
 )
 
@@ -198,10 +198,15 @@ def _extract_evaluation_scheme(paragraphs: list[str]) -> tuple[list[EvaluationIt
     if start_idx is None:
         return items, reported_total
 
+    # Expand soft line breaks (<w:br/>) into individual lines
+    expanded_lines: list[str] = []
     for p in paragraphs[start_idx : start_idx + 25]:
-        line = p.strip()
-        if not line:
-            continue
+        for sub in p.splitlines():
+            s = sub.strip()
+            if s:
+                expanded_lines.append(s)
+
+    for line in expanded_lines:
         # Stop when we hit notes or next section
         if re.match(r"^(note:|late submissions|supplemental|artificial intelligence|additional information)", line, re.IGNORECASE):
             break
@@ -216,7 +221,7 @@ def _extract_evaluation_scheme(paragraphs: list[str]) -> tuple[list[EvaluationIt
         weight = float(m_pct.group(1))
         label_part = line[: m_pct.start()].strip().rstrip(".·\t:- ")
 
-        if re.match(r"^total\b", label_part, re.IGNORECASE):
+        if re.match(r"^(?:total|final\s+grade)\b", label_part, re.IGNORECASE):
             reported_total = weight
             break
 
