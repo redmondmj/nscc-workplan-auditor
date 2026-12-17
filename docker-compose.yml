@@ -1,0 +1,15 @@
+services:
+  workplan-auditor:
+    build: .
+    image: nscc-workplan-auditor:latest
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - DEFAULT_TERM=${DEFAULT_TERM:-winter_2027}
+      - AI_BASE_URL=${AI_BASE_URL:-}
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-Qwen/Qwen2.5-32B-Instruct}
+      - AI_TIMEOUT_SECONDS=${AI_TIMEOUT_SECONDS:-45}
+    volumes:
+      - ./config:/app/config:ro
+    restart: unless-stopped

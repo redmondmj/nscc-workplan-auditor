@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSCC Workplan Auditor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --pass: #22c55e;
+      --warn: #f59e0b;
+      --fail: #ef4444;
+      --info: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ai-on { color: #86efac; border-color: #166534; background: rgba(34, 197, 94, 0.12); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 16px;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 4px; }
+    .control-group label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.92rem; min-width: 180px;
+    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 0.9rem; }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 34px 20px;
+      text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .dropzone strong { color: var(--accent); }
+    .dropzone small { display: block; margin-top: 6px; color: var(--muted); }
+    .file-list { margin-top: 12px; font-size: 0.88rem; color: var(--muted); }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 8px;
+      padding: 10px 18px; font-weight: 700; font-size: 0.92rem; cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    button.secondary:hover:not(:disabled) { background: var(--border); }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .stat-card .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-card .value { font-size: 1.7rem; font-weight: 800; margin-top: 2px; }
+    .c-pass { color: var(--pass); }
+    .c-warn { color: var(--warn); }
+    .c-fail { color: var(--fail); }
+    .c-info { color: var(--info); }
+
+    .course-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 14px; overflow: hidden;
+    }
+    .course-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 14px 18px; cursor: pointer; background: var(--surface-2);
+    }
+    .course-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge.pass { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge.warning { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge.fail { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .findings { padding: 12px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .finding {
+      border-left: 4px solid var(--border); padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.5); border-radius: 0 8px 8px 0;
+    }
+    .finding.error { border-left-color: var(--fail); }
+    .finding.warning { border-left-color: var(--warn); }
+    .finding.info { border-left-color: var(--info); }
+    .finding.pass { border-left-color: var(--pass); opacity: 0.82; }
+    .finding-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 0.92rem; }
+    .finding-detail { font-size: 0.86rem; color: var(--muted); margin-top: 3px; }
+    .finding-fix { font-size: 0.84rem; color: #bae6fd; margin-top: 4px; }
+    .error-banner {
+      background: rgba(239, 68, 68, 0.15); border: 1px solid var(--fail);
+      color: #fecaca; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; font-size: 0.88rem; color: var(--muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>NSCC Workplan Auditor</h1>
+        <p>Deterministic QA for NSCC Course Workplans — templates, mandatory blurbs, dates, assessment math &amp; official Learning Outcomes.</p>
+      </div>
+      <div id="aiStatusPill" class="pill">AI Layer: Checking...</div>
+    </header>
+
+    <div class="panel">
+      <div class="controls">
+        <div class="control-group">
+          <label for="termSelect">Target Academic Term</label>
+          <select id="termSelect"></select>
+        </div>
+        <label class="checkbox-row" id="aiToggleWrap">
+          <input type="checkbox" id="useAiCheck" />
+          <span>Run optional AI semantic review</span>
+        </label>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <div><strong>Click to choose files</strong> or drag &amp; drop here</div>
+        <small>Supports single or multiple <code>.docx</code> workplans, <code>.pdf</code>/<code>.rtf</code> outlines, or a <code>.zip</code> bundle containing both.</small>
+        <input id="fileInput" type="file" multiple accept=".docx,.pdf,.rtf,.zip" class="hidden" />
+      </div>
+      <div id="fileList" class="file-list"></div>
+
+      <div class="actions">
+        <button id="auditBtn" disabled>Run Audit</button>
+        <button id="clearBtn" class="secondary hidden">Clear</button>
+        <button id="exportMdBtn" class="secondary hidden">Download Markdown Report</button>
+        <button id="exportJsonBtn" class="secondary hidden">Download JSON</button>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error-banner hidden"></div>
+
+    <div id="resultsSection" class="hidden">
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div class="filter-bar">
+        <label><input type="checkbox" id="showPassToggle" /> Show passed checks</label>
+      </div>
+      <div id="courseCards"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+    let lastReport = null;
+
+    const termSelect = document.getElementById("termSelect");
+    const useAiCheck = document.getElementById("useAiCheck");
+    const aiStatusPill = document.getElementById("aiStatusPill");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const fileList = document.getElementById("fileList");
+    const auditBtn = document.getElementById("auditBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const exportMdBtn = document.getElementById("exportMdBtn");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultsSection = document.getElementById("resultsSection");
+    const summaryGrid = document.getElementById("summaryGrid");
+    const courseCards = document.getElementById("courseCards");
+    const showPassToggle = document.getElementById("showPassToggle");
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const cfg = await res.json();
+      termSelect.innerHTML = cfg.terms.map(t =>
+        `<option value="${t.key}" ${t.key === cfg.default_term ? "selected" : ""}>${t.label}</option>`
+      ).join("");
+      if (cfg.ai_available) {
+        aiStatusPill.textContent = `AI Layer: Ready (${cfg.ai_model})`;
+        aiStatusPill.classList.add("ai-on");
+      } else {
+        aiStatusPill.textContent = "AI Layer: Off (Deterministic Only)";
+        useAiCheck.disabled = true;
+      }
+    }
+
+    function updateFiles(files) {
+      selectedFiles = Array.from(files);
+      if (selectedFiles.length === 0) {
+        fileList.textContent = "";
+        auditBtn.disabled = true;
+        clearBtn.classList.add("hidden");
+        return;
+      }
+      fileList.textContent = `Selected (${selectedFiles.length}): ` + selectedFiles.map(f => f.name).join(", ");
+      auditBtn.disabled = false;
+      clearBtn.classList.remove("hidden");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => updateFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      updateFiles(e.dataTransfer.files);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      updateFiles([]);
+      resultsSection.classList.add("hidden");
+      exportMdBtn.classList.add("hidden");
+      exportJsonBtn.classList.add("hidden");
+      errorBox.classList.add("hidden");
+      lastReport = null;
+    });
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function renderReport(report) {
+      lastReport = report;
+      resultsSection.classList.remove("hidden");
+      exportMdBtn.classList.remove("hidden");
+      exportJsonBtn.classList.remove("hidden");
+
+      summaryGrid.innerHTML = `
+        <div class="stat-card"><div class="label">Workplans</div><div class="value">${report.total_workplans}</div></div>
+        <div class="stat-card"><div class="label">Passed</div><div class="value c-pass">${report.passed}</div></div>
+        <div class="stat-card"><div class="label">Warnings Only</div><div class="value c-warn">${report.warnings_only}</div></div>
+        <div class="stat-card"><div class="label">Failed</div><div class="value c-fail">${report.failed}</div></div>
+      `;
+
+      const showPass = showPassToggle.checked;
+      courseCards.innerHTML = report.results.map(r => {
+        const visible = r.findings.filter(f => showPass || f.severity !== "pass");
+        const findingsHtml = visible.length
+          ? visible.map(f => `
+              <div class="finding ${esc(f.severity)}">
+                <div class="finding-top">
+                  <span>[${esc(f.rule_id)}] ${esc(f.title)}</span>
+                  <span class="meta">${esc(f.location || f.category)}</span>
+                </div>
+                <div class="finding-detail">${esc(f.detail)}</div>
+                ${f.suggestion ? `<div class="finding-fix">Fix: ${esc(f.suggestion)}</div>` : ""}
+              </div>
+            `).join("")
+          : `<div class="meta">All checks passed.</div>`;
+
+        return `
+          <div class="course-card">
+            <div class="course-header">
+              <div class="course-title">
+                <span class="badge ${esc(r.status)}">${esc(r.status)}</span>
+                <strong>${esc(r.course_code || r.filename)}</strong>
+                <span class="meta">${esc(r.filename)}</span>
+              </div>
+              <div class="meta">
+                Template: <strong>${esc(r.template_version || "Unknown")}</strong> ·
+                Outline: <strong>${r.outline_matched ? esc(r.outline_filename) : "Not matched"}</strong> ·
+                <span class="c-fail">${r.error_count} err</span> /
+                <span class="c-warn">${r.warning_count} warn</span>
+              </div>
+            </div>
+            <div class="findings">${findingsHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    showPassToggle.addEventListener("change", () => { if (lastReport) renderReport(lastReport); });
+
+    auditBtn.addEventListener("click", async () => {
+      errorBox.classList.add("hidden");
+      auditBtn.disabled = true;
+      auditBtn.textContent = "Auditing...";
+      try {
+        const fd = new FormData();
+        selectedFiles.forEach(f => fd.append("files", f));
+        fd.append("term", termSelect.value);
+        fd.append("use_ai", useAiCheck.checked ? "true" : "false");
+
+        const res = await fetch("/api/audit", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Audit request failed");
+        renderReport(data);
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        auditBtn.disabled = false;
+        auditBtn.textContent = "Run Audit";
+      }
+    });
+
+    exportJsonBtn.addEventListener("click", () => {
+      if (!lastReport) return;
+      const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `workplan-audit-${lastReport.term_key}.json`;
+      a.click();
+    });
+
+    exportMdBtn.addEventListener("click", () => {
+      if (!lastReport) return;
+      const lines = [
+        `# NSCC Workplan Audit Report — ${lastReport.term_label}`,
+        ``,
+        `- **Total:** ${lastReport.total_workplans} | **Pass:** ${lastReport.passed} | **Warnings:** ${lastReport.warnings_only} | **Failed:** ${lastReport.failed}`,
+        ``
+      ];
+      for (const r of lastReport.results) {
+        lines.push(`## [${r.status.toUpperCase()}] ${r.course_code || r.filename} (\`${r.filename}\`)`);
+        lines.push(`- Template: \`${r.template_version || "Unknown"}\` | Outline: \`${r.outline_filename || "None"}\` | Errors: ${r.error_count}, Warnings: ${r.warning_count}`);
+        for (const f of r.findings.filter(x => x.severity !== "pass")) {
+          lines.push(`- **[${f.severity.toUpperCase()}] ${f.rule_id} — ${f.title}**: ${f.detail}`);
+          if (f.suggestion) lines.push(`  - *Fix:* ${f.suggestion}`);
+        }
+        lines.push("");
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `workplan-audit-${lastReport.term_key}.md`;
+      a.click();
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>

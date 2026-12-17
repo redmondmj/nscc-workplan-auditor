@@ -1,0 +1,149 @@
+# NSCC Workplan Auditor — Institutional Rules & Term Calendars
+# Edit this file to update template versions, required blurbs, or term dates without changing code.
+
+template:
+  # Current required template version found in document footers (2026.3 = 2026-27 template)
+  recommended_version: "2026.3"
+  accepted_versions:
+    - "2026.3"
+    - "2026.2"
+    - "2026.1"
+  required_sections:
+    - "FACULTY INFORMATION"
+    - "ASSESSMENT AND EVALUATION METHODS"
+    - "Evaluation Scheme"
+    - "TENTATIVE SCHEDULE"
+    - "Late Submissions"
+    - "Supplemental Evaluations"
+    - "ADDITIONAL INFORMATION"
+    - "Workplan Approval"
+  # Specific 2026-27 (2026.3) bottom Policies section updates highlighted in the official template
+  policy_2627_checks:
+    - id: "genai_official_block"
+      name: "26/27 'Use of Artificial Intelligence' official policy section"
+      severity: "error"
+      required_phrases:
+        - "use of artificial intelligence"
+        - "generative artificial intelligence policy"
+        - "4.3 and 4.4"
+      suggestion: "Copy the official 'Use of Artificial Intelligence' policy block from the 2026.3 template into the Additional Information / Policies section."
+    - id: "student_appeals_update"
+      name: "26/27 'Appealing a Final Grade' policy link text"
+      severity: "error"
+      required_phrases:
+        - "student appeals policy and procedures"
+      suggestion: "Update 'Appealing a Final Grade' to match the 2026.3 template ('as outlined in the Student Appeals Policy and Procedures')."
+    - id: "preparing_for_learning_update"
+      name: "26/27 'Preparing for Learning' updated wording"
+      severity: "warning"
+      required_phrases:
+        - "explore student supports"
+      suggestion: "Update 'Preparing for Learning' to include 'or explore student supports' from the 2026.3 template."
+    - id: "student_supports_update"
+      name: "26/27 'Student Supports' updated Brightspace & Supports wording"
+      severity: "error"
+      required_phrases:
+        - "supports and services"
+        - "browse the service catalog"
+      suggestion: "Update 'Student Supports' to reference 'Supports and Services' and 'Browse the Service Catalog' (replaces 'Student Supports Hub' / 'Create a Request')."
+  disallow_template_highlights: true
+
+required_blurbs:
+  - id: "outcomes_pass_requirement"
+    name: "Learning Outcomes Pass Requirement"
+    severity: "error"
+    description: "Must state that all Learning Outcomes must be successfully demonstrated in addition to achieving the overall minimum passing grade."
+    # All groups must have at least one matching phrase (case-insensitive)
+    required_phrase_groups:
+      - ["in addition to", "addition to the requirement", "must also"]
+      - ["learning outcome", "course outcome"]
+      - ["successfully demonstrated", "must be met", "must be achieved", "successfully complete"]
+    reference_text: "Note: In addition to the requirement of an overall minimum grade of 60% for a pass in this course, all Learning Outcomes must be successfully demonstrated."
+
+fields:
+  required_faculty_fields:
+    - "Name"
+    - "Email"
+    - "Campus"
+    - "Office Location"
+    - "Availability"
+  optional_faculty_fields:
+    - "Office Telephone"
+  placeholder_patterns:
+    - "\\[insert[^\\]]*\\]"
+    - "\\[tbd\\]"
+    - "\\btbd\\b"
+    - "\\bxx%\\b"
+    - "\\bxxx\\b"
+    - "<insert[^>]*>"
+    - "lorem ipsum"
+    - "enter course code \\(aaaa 1234\\)"
+    - "enter course name"
+    - "enter first and last"
+    - "enter primary email"
+    - "enter primary phone"
+    - "choose a campus"
+    - "office location/room #"
+    - "enter office hours, when applicable"
+    - "enter ac name"
+    - "enter admin assist name"
+    - "admin assist phone"
+    - "enter year"
+    - "enter semester"
+    - "list any supplies or equipment the student requires"
+    - "enter any notes re: accreditation"
+    - "faculty to indicate how and when students can expect to receive feedback"
+    - "faculty: if late penalties are applied, please note here"
+    - "academic chair must approve late penalties"
+    - "faculty: when determining the schedule of your evaluations"
+    - "example assignments:\\s*5 @10%"
+    - "introduction to hospitality marketing"
+
+assessment_math:
+  expected_total_percent: 100.0
+  tolerance: 0.5
+  check_subitem_multiplication: true
+  check_schedule_vs_scheme: true
+
+terms:
+  fall_2026:
+    label: "Fall 2026"
+    year: 2026
+    semester: "Fall"
+    start_date: "2026-09-01"
+    end_date: "2026-12-18"
+    allowed_months: [8, 9, 10, 11, 12]
+    disallowed_years: [2020, 2021, 2022, 2023, 2024, 2025]
+    holidays:
+      - { name: "Labour Day", date: "2026-09-07" }
+      - { name: "National Day for Truth and Reconciliation", date: "2026-09-30" }
+      - { name: "Thanksgiving", date: "2026-10-12" }
+      - { name: "Remembrance Day", date: "2026-11-11" }
+
+  winter_2027:
+    label: "Winter 2027"
+    year: 2027
+    semester: "Winter"
+    start_date: "2027-01-04"
+    end_date: "2027-04-23"
+    allowed_months: [1, 2, 3, 4]
+    disallowed_years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    # Note: signature / last-modified dates in late Dec 2026 are allowed for Winter 2027 prep
+    allow_prior_year_december_prep: true
+    holidays:
+      - { name: "Nova Scotia Heritage Day", date: "2027-02-15" }
+      - { name: "March Break Start", date: "2027-03-08" }
+      - { name: "Good Friday", date: "2027-03-26" }
+      - { name: "Easter Monday", date: "2027-03-29" }
+
+  spring_2027:
+    label: "Spring 2027"
+    year: 2027
+    semester: "Spring"
+    start_date: "2027-04-26"
+    end_date: "2027-06-25"
+    allowed_months: [4, 5, 6]
+    disallowed_years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    allow_prior_year_december_prep: false
+    holidays:
+      - { name: "Victoria Day", date: "2027-05-24" }
