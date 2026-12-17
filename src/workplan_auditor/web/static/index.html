@@ -159,8 +159,8 @@
 
       <div class="actions">
         <button id="auditBtn" disabled>Run Audit</button>
-        <button id="fixBtn" class="secondary hidden">Download Patched 26/27 Files</button>
-        <button id="emailBtn" class="secondary hidden">Generate Verification Email</button>
+        <button id="fixBtn" class="secondary" disabled>Download Patched 26/27 Files</button>
+        <button id="emailBtn" class="secondary" disabled>Generate Verification Email</button>
         <button id="clearBtn" class="secondary hidden">Clear</button>
         <button id="exportMdBtn" class="secondary hidden">Download Markdown Report</button>
         <button id="exportJsonBtn" class="secondary hidden">Download JSON</button>
@@ -231,16 +231,16 @@
       if (selectedFiles.length === 0) {
         fileList.textContent = "";
         auditBtn.disabled = true;
-        fixBtn.classList.add("hidden");
-        emailBtn.classList.add("hidden");
+        fixBtn.disabled = true;
+        emailBtn.disabled = true;
         emailPanel.classList.add("hidden");
         clearBtn.classList.add("hidden");
         return;
       }
       fileList.textContent = `Selected (${selectedFiles.length}): ` + selectedFiles.map(f => f.name).join(", ");
       auditBtn.disabled = false;
-      fixBtn.classList.remove("hidden");
-      emailBtn.classList.remove("hidden");
+      fixBtn.disabled = false;
+      emailBtn.disabled = false;
       clearBtn.classList.remove("hidden");
     }
 
