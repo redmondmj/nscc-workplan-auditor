@@ -160,3 +160,20 @@ def test_fastapi_web_endpoints():
     assert body["total_workplans"] == 1
     assert body["passed"] == 1
 
+    # Also test /api/fix and /api/email-draft
+    fix_resp = client.post(
+        "/api/fix",
+        data={"term": "winter_2027"},
+        files=[("files", ("DEMO1000-Workplan-2027.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))],
+    )
+    assert fix_resp.status_code == 200
+    assert len(fix_resp.content) > 1000
+
+    email_resp = client.post(
+        "/api/email-draft",
+        data={"term": "winter_2027"},
+        files=[("files", ("DEMO1000-Workplan-2027.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))],
+    )
+    assert email_resp.status_code == 200
+    assert "Winter 2027" in email_resp.json()["email_text"]
+

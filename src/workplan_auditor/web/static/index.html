@@ -160,10 +160,19 @@
       <div class="actions">
         <button id="auditBtn" disabled>Run Audit</button>
         <button id="fixBtn" class="secondary hidden">Download Patched 26/27 Files</button>
+        <button id="emailBtn" class="secondary hidden">Generate Verification Email</button>
         <button id="clearBtn" class="secondary hidden">Clear</button>
         <button id="exportMdBtn" class="secondary hidden">Download Markdown Report</button>
         <button id="exportJsonBtn" class="secondary hidden">Download JSON</button>
       </div>
+    </div>
+
+    <div id="emailPanel" class="panel hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>Verification Email Draft</strong>
+        <button id="copyEmailBtn" class="secondary" style="padding:6px 12px; font-size:0.84rem;">Copy to Clipboard</button>
+      </div>
+      <textarea id="emailTextarea" rows="14" style="width:100%; background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:8px; padding:12px; font-family:inherit; font-size:0.9rem; resize:vertical;"></textarea>
     </div>
 
     <div id="errorBox" class="error-banner hidden"></div>
@@ -189,6 +198,10 @@
     const fileList = document.getElementById("fileList");
     const auditBtn = document.getElementById("auditBtn");
     const fixBtn = document.getElementById("fixBtn");
+    const emailBtn = document.getElementById("emailBtn");
+    const emailPanel = document.getElementById("emailPanel");
+    const emailTextarea = document.getElementById("emailTextarea");
+    const copyEmailBtn = document.getElementById("copyEmailBtn");
     const clearBtn = document.getElementById("clearBtn");
     const exportMdBtn = document.getElementById("exportMdBtn");
     const exportJsonBtn = document.getElementById("exportJsonBtn");
@@ -219,12 +232,15 @@
         fileList.textContent = "";
         auditBtn.disabled = true;
         fixBtn.classList.add("hidden");
+        emailBtn.classList.add("hidden");
+        emailPanel.classList.add("hidden");
         clearBtn.classList.add("hidden");
         return;
       }
       fileList.textContent = `Selected (${selectedFiles.length}): ` + selectedFiles.map(f => f.name).join(", ");
       auditBtn.disabled = false;
       fixBtn.classList.remove("hidden");
+      emailBtn.classList.remove("hidden");
       clearBtn.classList.remove("hidden");
     }
 
@@ -355,6 +371,34 @@
         fixBtn.disabled = false;
         fixBtn.textContent = "Download Patched 26/27 Files";
       }
+    });
+
+    emailBtn.addEventListener("click", async () => {
+      errorBox.classList.add("hidden");
+      emailBtn.disabled = true;
+      emailBtn.textContent = "Generating...";
+      try {
+        const fd = new FormData();
+        selectedFiles.forEach(f => fd.append("files", f));
+        fd.append("term", termSelect.value);
+        const res = await fetch("/api/email-draft", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Email draft failed");
+        emailTextarea.value = data.email_text;
+        emailPanel.classList.remove("hidden");
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        emailBtn.disabled = false;
+        emailBtn.textContent = "Generate Verification Email";
+      }
+    });
+
+    copyEmailBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(emailTextarea.value);
+      copyEmailBtn.textContent = "Copied!";
+      setTimeout(() => { copyEmailBtn.textContent = "Copy to Clipboard"; }, 1800);
     });
 
     exportJsonBtn.addEventListener("click", () => {

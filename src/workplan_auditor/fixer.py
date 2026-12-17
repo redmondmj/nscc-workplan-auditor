@@ -282,3 +282,63 @@ def patch_workplan_docx(
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue(), changes
+
+
+def build_verification_email(
+    term_label: str,
+    course_entries: list[dict[str, Any]],
+) -> str:
+    """
+    Build a concise, ready-to-send verification email summarizing:
+    - What boilerplate/26-27 patches were applied per course
+    - Any remaining items requiring instructor confirmation (math, LOs, dates, blank fields)
+    """
+    count = len(course_entries)
+    noun = "workplan" if count == 1 else f"all {count} workplans"
+    lines = [
+        "Hi there,",
+        "",
+        f"I ran {noun} for {term_label} through the 26/27 template checker.",
+        "",
+    ]
+
+    patched_any = any(e.get("changes") for e in course_entries)
+    remaining_any = any(e.get("remaining_issues") for e in course_entries)
+
+    if not patched_any and not remaining_any:
+        lines.append("Everything passed with no errors or warnings — you're all set to submit to your Academic Chair!")
+        return "\n".join(lines)
+
+    if patched_any:
+        lines.append("Here is what was updated in the attached patched .docx file(s) for you to verify:")
+        lines.append("")
+        for e in course_entries:
+            code = e.get("course_code") or e.get("filename")
+            changes = e.get("changes") or []
+            if changes:
+                lines.append(f"- {code}:")
+                for c in changes:
+                    lines.append(f"  - {c}")
+        lines.append("")
+
+    if remaining_any:
+        lines.append("Items left untouched for you to review / confirm before re-submitting:")
+        lines.append("")
+        for e in course_entries:
+            code = e.get("course_code") or e.get("filename")
+            rem = e.get("remaining_issues") or []
+            if rem:
+                lines.append(f"- {code}:")
+                for r in rem:
+                    lines.append(f"  - {r}")
+        lines.append("")
+    else:
+        lines.append("After applying those template updates, all automated checks (policies, blurbs, math, dates, and matched LOs) passed with 0 errors.")
+        lines.append("")
+
+    lines.append(
+        "Please give each file a quick glance in Word (especially page breaks near the bottom Policies section) "
+        "to confirm everything looks right before re-submitting."
+    )
+    return "\n".join(lines)
+

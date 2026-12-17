@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
 from ..config import get_ai_settings, get_default_term, load_rules_config
-from ..fixer import patch_workplan_docx
+from ..fixer import build_verification_email, patch_workplan_docx
 from ..parsers.bundle_loader import _is_ignored_zip_member, load_upload_bundle
 from ..rules.engine import audit_bundle
 
@@ -166,3 +166,81 @@ async def fix_upload(
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="workplans_patched_{term_key}.zip"'},
     )
+
+
+@app.post("/api/email-draft")
+async def generate_email_draft(
+    files: List[UploadFile] = File(...),
+    term: str = Form(default=""),
+) -> dict:
+    """Dry-run the 26/27 patcher + post-patch audit and return a ready-to-send verification email."""
+    if not files:
+        raise HTTPException(status_code=400, detail="Please upload at least one .docx or .zip file.")
+
+    term_key = term.strip() or get_default_term()
+    cfg = load_rules_config()
+    if term_key not in cfg.get("terms", {}):
+        raise HTTPException(status_code=400, detail=f"Unknown term '{term_key}'.")
+
+    term_label = cfg.get("terms", {}).get(term_key, {}).get("label", term_key)
+
+    loaded_raw: list[tuple[str, bytes]] = []
+    for f in files:
+        data = await f.read()
+        if data:
+            loaded_raw.append((f.filename or "upload.docx", data))
+
+    # Expand and patch workplans in memory, keeping outlines for post-patch LO verification
+    patched_files: list[tuple[str, bytes]] = []
+    changes_by_filename: dict[str, list[str]] = {}
+
+    for fname, data in loaded_raw:
+        if fname.lower().endswith(".zip"):
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                for info in zf.infolist():
+                    if _is_ignored_zip_member(info.filename):
+                        continue
+                    base = Path(info.filename).name
+                    raw = zf.read(info.filename)
+                    if base.lower().endswith(".docx") and "outline" not in base.lower():
+                        patched, chg = patch_workplan_docx(raw, term_key=term_key, cfg=cfg)
+                        patched_files.append((base, patched))
+                        changes_by_filename[base] = chg
+                    else:
+                        patched_files.append((base, raw))
+        elif fname.lower().endswith(".docx") and "outline" not in fname.lower():
+            base = Path(fname).name
+            patched, chg = patch_workplan_docx(data, term_key=term_key, cfg=cfg)
+            patched_files.append((base, patched))
+            changes_by_filename[base] = chg
+        else:
+            patched_files.append((Path(fname).name, data))
+
+    bundle = load_upload_bundle(patched_files)
+    if not bundle.workplans:
+        raise HTTPException(status_code=400, detail="No .docx workplans found.")
+
+    post_report = await audit_bundle(bundle, term_key=term_key, cfg=cfg, use_ai=False)
+
+    entries: list[dict] = []
+    for res in post_report.results:
+        remaining = [
+            f"[{f.severity.value.upper()}] {f.title} ({f.detail})"
+            for f in res.findings
+            if f.severity.value in ("error", "warning")
+        ]
+        entries.append(
+            {
+                "filename": res.filename,
+                "course_code": res.course_code,
+                "changes": changes_by_filename.get(res.filename, []),
+                "remaining_issues": remaining,
+            }
+        )
+
+    email_text = build_verification_email(term_label, entries)
+    return {
+        "term_label": term_label,
+        "email_text": email_text,
+        "courses": entries,
+    }
