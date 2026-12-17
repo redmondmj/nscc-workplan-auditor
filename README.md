@@ -1,6 +1,13 @@
 # NSCC Workplan Auditor
 
-A lightweight web app, CLI tool, and Docker-ready service for verifying submitted NSCC course workplans (`.docx` or `.zip` bundles containing workplans + official Course Outlines) against institutional quality requirements.
+A lightweight web app, CLI tool, and Docker-ready service for verifying (and auto-patching boilerplate in) submitted NSCC course workplans (`.docx` or `.zip` bundles containing workplans + official Course Outlines) against institutional 2026–27 (`2026.3`) requirements.
+
+![NSCC Workplan Auditor Demo](docs/demo.gif)
+
+## Highlights
+- **Batch Audit (`.docx` or `.zip`)** — Drag-and-drop single workplans or a `.zip` containing both workplans and official Course Outline PDFs/RTFs; automatically pairs them by course code.
+- **One-Click 26/27 Auto-Patcher** — Updates footer template version/term and the 4 updated 2026–27 bottom Policies sections (preserving instructor-specific AI notes, schedules, and math), returning a patched `.docx` or `.zip` with `PATCH_CHANGELOG.md`.
+- **Verification Email Generator** — Builds a ready-to-paste summary email listing every patch applied alongside any remaining instructor-only items (math errors, missing LOs, blank fields) for quick verification before re-submission.
 
 ## What It Checks
 
