@@ -117,7 +117,7 @@ SEMESTER_RE = re.compile(r"Semester:\s*(Fall|Winter|Spring|Summer)?", re.IGNOREC
 # e.g. "Assignments: (Approx 12 @ 6%)  70%" or "Labs: 11 @ 5 pts ea. 55 pts" or "Total 100%"
 PCT_AT_END_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|pts\.?|points?)\s*$", re.IGNORECASE)
 SUBITEM_RE = re.compile(
-    r"(?:(approx\.?)\s*)?(\d+)\s*(?:@|x|×)\s*(\d+(?:\.\d+)?)\s*(?:%|pts\.?|points?)",
+    r"(?:(approx\.?)\s*)?(\d+)\s*(?:@|x|×)\s*(?:\d+(?:\.\d+)?\s*[-–—]\s*)?(\d+(?:\.\d+)?)\s*(?:%|pts\.?|points?)",
     re.IGNORECASE,
 )
 
@@ -230,7 +230,7 @@ def _extract_evaluation_scheme(paragraphs: list[str]) -> tuple[list[EvaluationIt
         is_approx = False
         m_sub = SUBITEM_RE.search(line)
         if m_sub:
-            is_approx = bool(m_sub.group(1))
+            is_approx = bool(m_sub.group(1)) or bool(re.search(r"\d\s*[-–—]\s*\d", m_sub.group(0)))
             sub_count = int(m_sub.group(2))
             sub_unit = float(m_sub.group(3))
 

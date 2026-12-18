@@ -102,6 +102,7 @@ fields:
 assessment_math:
   expected_total_percent: 100.0
   tolerance: 0.5
+  max_single_evaluation_percent: 40.0
   check_subitem_multiplication: true
   check_schedule_vs_scheme: true
 

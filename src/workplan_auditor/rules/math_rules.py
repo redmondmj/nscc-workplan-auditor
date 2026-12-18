@@ -86,7 +86,51 @@ def check_assessment_math(wp: WorkplanData, cfg: dict[str, Any]) -> list[Finding
                         )
                     )
 
-    # 4. Schedule evaluation column sum vs 100% (if numeric weights are used in schedule)
+    # 4. NSCC Evaluation Policy: No single evaluation may exceed 40% without Dean approval
+    max_single = float(math_cfg.get("max_single_evaluation_percent", 40.0))
+    over_cap_items: list[str] = []
+    for item in wp.evaluation_items:
+        if item.weight is None:
+            continue
+        if item.sub_count is not None and item.sub_count >= 2:
+            if item.sub_unit_weight is not None and item.sub_unit_weight > max_single + tol:
+                over_cap_items.append(
+                    f"'{item.label}' ({item.sub_unit_weight:g}% each > {max_single:g}%)"
+                )
+        elif item.weight > max_single + tol:
+            over_cap_items.append(f"'{item.label}' ({item.weight:g}% > {max_single:g}%)")
+
+    if over_cap_items:
+        findings.append(
+            Finding(
+                rule_id="MATH-005",
+                category="math",
+                severity=Severity.ERROR,
+                title=f"Single evaluation exceeds NSCC {max_single:g}% maximum ({len(over_cap_items)} item(s))",
+                detail=(
+                    "NSCC Evaluation Policy caps any single evaluation at "
+                    f"{max_single:g}% (without Dean approval): " + "; ".join(over_cap_items) + "."
+                ),
+                location="Evaluation Scheme",
+                suggestion=(
+                    f"Break any category over {max_single:g}% into multiple clearly listed assignments/deliverables "
+                    f"(each ≤ {max_single:g}%), or include a count/weight breakdown (e.g. '6 @ 10%')."
+                ),
+            )
+        )
+    else:
+        findings.append(
+            Finding(
+                rule_id="MATH-005",
+                category="math",
+                severity=Severity.PASS,
+                title=f"All individual evaluations within NSCC {max_single:g}% maximum",
+                detail=f"No single unbroken evaluation exceeds {max_single:g}%.",
+                location="Evaluation Scheme",
+            )
+        )
+
+    # 5. Schedule evaluation column sum vs 100% (if numeric weights are used in schedule)
     if math_cfg.get("check_schedule_vs_scheme", True) and wp.schedule_rows:
         sched_weights = [w for r in wp.schedule_rows for w in r.evaluation_weights]
         if sched_weights:

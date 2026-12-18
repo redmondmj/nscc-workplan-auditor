@@ -49,7 +49,7 @@ def _build_synthetic_workplan(
 
     doc.add_paragraph("ASSESSMENT AND EVALUATION METHODS")
     doc.add_paragraph("Evaluation Scheme:")
-    for line in (eval_lines or ["Labs (5 x 10%)\t50%", "Project\t50%", "Total\t100%"]):
+    for line in (eval_lines or ["Labs (5 x 10%)\t50%", "Project Part 1\t25%", "Project Part 2\t25%", "Total\t100%"]):
         doc.add_paragraph(line)
 
     if include_blurb:
@@ -127,6 +127,16 @@ def test_catches_omitted_lo_bad_math_missing_blurb_and_old_dates():
     assert "MATH-001" in rule_ids
     assert "MATH-003" in rule_ids
     assert "LO-001" in rule_ids
+
+
+def test_catches_single_evaluation_over_40_percent():
+    raw = _build_synthetic_workplan(
+        eval_lines=["Labs (2 x 10%)\t20%", "Case Study\t60%", "Peer Evals\t20%", "Total\t100%"],
+    )
+    wp = parse_workplan_docx(raw, "DEMO1000-Workplan-2027.docx")
+    res = asyncio.run(audit_workplan(wp, None, "winter_2027", load_rules_config()))
+    err_ids = {f.rule_id for f in res.findings if f.severity == Severity.ERROR}
+    assert "MATH-005" in err_ids
 
 
 def test_zip_bundle_loader():
